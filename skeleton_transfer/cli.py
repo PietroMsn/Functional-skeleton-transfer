@@ -26,6 +26,11 @@ Target point cloud (no faces)::
 
     skeleton-transfer --target data/my_scan.mat --target-point-cloud
 
+MHR (Momentum Human Rig) as the source, from a folder with its ``rig.npz``
+and ``lod1.npz`` (see :mod:`skeleton_transfer.mhr`)::
+
+    skeleton-transfer --source path/to/mhr-assets
+
 ``python main.py`` from the repository root is equivalent.
 """
 
@@ -36,6 +41,7 @@ import time
 import numpy as np
 
 from . import TransferConfig, load_smpl_source, load_target, transfer_skeleton
+from .mhr import is_mhr_folder, load_mhr_source
 from .shapes import EXAMPLE_TARGET
 
 
@@ -43,7 +49,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--source",
-        help="SMPL model (official .pkl, or a .mat export); default: the one found in data/",
+        help="SMPL model (official .pkl, or a .mat export), or a folder with the MHR rig assets "
+        "(rig.npz, lod1.npz); default: the SMPL model found in data/",
     )
     parser.add_argument(
         "--target", default=EXAMPLE_TARGET, help="target shape: .mat file or mesh (.obj, .off, .ply, ...)"
@@ -69,6 +76,11 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
+def _load_source(path):
+    """SMPL from a model file, MHR from a folder of rig assets."""
+    return load_mhr_source(path) if is_mhr_folder(path) else load_smpl_source(path)
+
+
 def _load_target(args):
     return load_target(
         args.target,
@@ -83,7 +95,7 @@ def plot_saved_results(args):
     from .transfer import TransferResult
     from .visualization import plot_transfer
 
-    source = load_smpl_source(args.source)
+    source = _load_source(args.source)
     target = _load_target(args)
     saved = np.load(args.plot_results)
     result = TransferResult(
@@ -105,7 +117,7 @@ def main(argv=None):
         if args.plot_results:
             plot_saved_results(args)
             return
-        source = load_smpl_source(args.source)
+        source = _load_source(args.source)
         target = _load_target(args)
     except (FileNotFoundError, ValueError) as err:  # missing model / data: a message, not a traceback
         raise SystemExit(f"Error: {err}")

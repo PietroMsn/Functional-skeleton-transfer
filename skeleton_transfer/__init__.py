@@ -31,6 +31,7 @@ Package layout
 --------------
 - :mod:`~skeleton_transfer.config`          all tunable parameters (dataclasses)
 - :mod:`~skeleton_transfer.shapes`          shape containers and data loading
+- :mod:`~skeleton_transfer.mhr`             MHR (Momentum Human Rig) as the source
 - :mod:`~skeleton_transfer.spectral`        Laplace-Beltrami eigenbasis
 - :mod:`~skeleton_transfer.descriptors`     WKS / WKM descriptors
 - :mod:`~skeleton_transfer.functional_map`  functional map estimation
@@ -40,6 +41,7 @@ Package layout
 """
 
 from .config import FunctionalMapConfig, RegressorConfig, SpectralConfig, TransferConfig
+from .mhr import load_mhr_source
 from .shapes import (
     SourceShape,
     TargetShape,
@@ -60,6 +62,7 @@ __all__ = [
     "TargetShape",
     "find_smpl_model",
     "load_mesh",
+    "load_mhr_source",
     "load_smpl_source",
     "load_target",
     "load_target_mat",

@@ -13,6 +13,7 @@ Musoni, P. and Marin, R. and Melzi, S. and Castellani, U., A Functional Skeleton
 * [How it works](#how-it-works)
 * [Code structure](#code-structure)
 * [Using it from Python](#using-it-from-python)
+* [MHR as the source](#mhr-as-the-source)
 * [Differences from the original code](#differences-from-the-original-code)
 * [Requirements and tests](#requirements-and-tests)
 * [License](#license)
@@ -95,6 +96,7 @@ skeleton_transfer/
     cli.py                   command line interface (skeleton-transfer)
     config.py                all parameters, grouped by stage (dataclasses)
     shapes.py                SourceShape / TargetShape, .mat / .obj / .off loading
+    mhr.py                   MHR (Momentum Human Rig) as the source
     spectral.py              Laplace-Beltrami eigenbasis
     descriptors.py           Wave Kernel Signature / Wave Kernel Map
     functional_map.py        functional map: optimization, ICP, ZoomOut
@@ -133,6 +135,57 @@ processing many targets you can compute them once and pass them to
 
 To use a different template or target format, build a `SourceShape` /
 `TargetShape` directly from numpy arrays (0-based indices).
+
+## MHR as the source
+
+[MHR](https://github.com/facebookresearch/MHR) (Momentum Human Rig, Meta,
+Apache-2.0) can replace SMPL as the rigged template. Download the converted
+rig assets of an MHR release (pure NumPy, no PyTorch or PyMomentum needed):
+`mhr-assets-v1-common.zip` (0.2 MB, `rig.npz`) and `mhr-assets-v1-lod1.zip`
+(24 MB, `lod1.npz`) from the
+[releases page](https://github.com/facebookresearch/MHR/releases), and unzip
+both into one folder (`data/mhr/`, say). Then
+
+```bash
+skeleton-transfer --source data/mhr
+```
+
+```python
+from skeleton_transfer import load_mhr_source
+source = load_mhr_source("data/mhr")          # lod=1 by default
+```
+
+What the loader does (`skeleton_transfer/mhr.py`):
+
+* **Mesh.** The rest (T) pose of the mean MHR body at the chosen LOD
+  (18,439 vertices for LOD 1), converted from centimetres to metres. MHR uses
+  the axes of SMPL (+X left, +Y up, +Z front).
+* **Skeleton.** MHR has 127 joints, many of them helpers (twist joints of the
+  limbs, fingers, face, end points), and it skins the limbs to the twist
+  joints rather than to the anatomical joint. The regressor of the method
+  needs every joint to have skinned vertices, so the loader keeps a body
+  skeleton of 23 joints (`MHR_BODY_JOINTS`: pelvis, hips, knees, ankles,
+  balls of the feet, four spine joints, neck, head, clavicles, shoulders,
+  elbows, wrists). Every other joint gives its skinning weights to its
+  nearest kept ancestor, so the twist joints go to their bone, the fingers
+  to the wrist, and the jaw, tongue and eyes to the head. Pass another list
+  of joint names with `joints=` to keep more of them (for instance the
+  fingers).
+* **Joints.** The rest-pose joint positions, from MHR's inverse bind pose.
+* **Landmarks.** The 7 landmarks of the paper, in the order of SMPL, are
+  found on the mesh by geometric rules (`mhr_landmarks`):
+  * the top of the head;
+  * the fingertips;
+  * the toe tips;
+  * the chest and the back on the midline.
+
+  Targets annotated for SMPL therefore work unchanged.
+
+On the example target, transferring MHR onto its own mesh recovers its joints
+within 3.3 mm. Its skeleton lands 36 mm from the SMPL one on average over the
+18 joints the two models share; most of that gap is in the joint definitions,
+which is about as large when MHR is transferred onto the SMPL template. For
+example, MHR's clavicle joint sits at the sternum, SMPL's near the shoulder.
 
 ## Differences from the original code
 
@@ -180,7 +233,8 @@ pytest
 The tests comparing with the original code need the SMPL model and the
 example target in `data/` (or in the folder pointed by
 `SKELETON_TRANSFER_DATA`) and take about a minute; they are skipped if the
-files are missing. The reference outputs in `tests/data/` can be regenerated
+files are missing; the MHR test needs the MHR assets in `data/mhr/` (or in the folder pointed
+by `MHR_ASSETS`). The reference outputs in `tests/data/` can be regenerated
 with `tools/make_original_reference.py`, which runs the original code and
 needs TensorFlow.
 

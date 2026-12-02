@@ -13,3 +13,5 @@ venv/
 data/*.pkl
 data/basicmodel_*
 data/SMPL_*
+# MHR assets: download them from https://github.com/facebookresearch/MHR/releases (see README)
+data/mhr/
