@@ -1,5 +1,12 @@
 """
-MHR (Momentum Human Rig, https://github.com/facebookresearch/MHR) as the source.
+MHR (Momentum Human Rig) as the source.
+
+MHR is by Meta Platforms, Inc.: original code and assets at
+https://github.com/facebookresearch/MHR, under the Apache License 2.0
+(https://github.com/facebookresearch/MHR/blob/main/LICENSE); cite
+"MHR: Momentum Human Rig", arXiv:2511.15586 (2025). This module is
+independent code that reads the published asset format (rig.npz,
+lod<N>.npz); it contains no MHR code or data.
 
 MHR is not distributed with this code. Download the converted rig assets of a
 release (pure NumPy, no PyTorch or PyMomentum needed), e.g. for v1.2.2::

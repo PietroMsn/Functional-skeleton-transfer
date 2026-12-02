@@ -55,3 +55,37 @@ def test_mhr_source():
     assert v[2, 1] == source.vertices[:, 1].max()  # top of the head
     assert v[1, 2] > 0 > v[0, 2]  # chest in front, back behind
     assert v[3, 0] < 0 < v[6, 0] and v[4, 0] < 0 < v[5, 0]  # right on -X, left on +X
+
+
+needs_mhr = pytest.mark.skipif(not is_mhr_folder(MHR_ASSETS), reason="MHR assets not available (set MHR_ASSETS)")
+
+
+@needs_mhr
+def test_mhr_identity_and_finger_joints():
+    mean = load_mhr_source(MHR_ASSETS)
+    other = load_mhr_source(MHR_ASSETS, identity=np.eye(45)[0] * 2)
+    assert not np.allclose(other.vertices, mean.vertices)
+    assert np.allclose(other.joints, mean.joints)  # the skeleton does not depend on the identity
+    fingers = [f"{s}_{f}{i}" for s in "lr" for f in ("index", "middle", "ring") for i in (1, 2, 3)]
+    hands = load_mhr_source(MHR_ASSETS, joints=list(MHR_BODY_JOINTS) + fingers)
+    assert hands.n_joints == len(MHR_BODY_JOINTS) + len(fingers)
+    assert np.allclose(hands.skinning_weights.sum(axis=1), 1, atol=1e-5)
+    with pytest.raises(ValueError):
+        load_mhr_source(MHR_ASSETS, joints=list(MHR_BODY_JOINTS) + ["l_eye_null"])  # not skinned
+    with pytest.raises(FileNotFoundError):
+        load_mhr_source(MHR_ASSETS, lod=9)
+
+
+@needs_mhr
+def test_mhr_transfer_onto_itself():
+    """The MHR skeleton transferred onto the (subsampled) MHR mesh as a point cloud."""
+    from skeleton_transfer import TransferConfig, transfer_skeleton
+    from skeleton_transfer.shapes import TargetShape
+
+    source = load_mhr_source(MHR_ASSETS)
+    rng = np.random.default_rng(0)
+    keep = np.union1d(rng.choice(len(source.vertices), 8000, replace=False), source.landmarks)
+    target = TargetShape(vertices=source.vertices[keep], faces=None, landmarks=np.searchsorted(keep, source.landmarks))
+    result = transfer_skeleton(source, target, TransferConfig(target_is_point_cloud=True))
+    error = np.linalg.norm(result.joints_spectral - source.joints, axis=1)
+    assert error.mean() < 0.02 and error.max() < 0.06

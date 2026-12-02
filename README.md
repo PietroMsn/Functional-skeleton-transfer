@@ -45,7 +45,9 @@ Musoni, P. and Marin, R. and Melzi, S. and Castellani, U., A Functional Skeleton
 This transfers the skeleton of the SMPL template (source) onto the remeshed
 Dynamic FAUST shape of the paper (target, in `data/`), in about a minute, and
 opens a 3D viewer with the source skeleton and the two transferred skeletons.
-Pass `--source PATH` to use a SMPL model stored elsewhere.
+Pass `--source PATH` to use a SMPL model stored elsewhere, or a folder with the
+[MHR](https://github.com/facebookresearch/MHR) rig assets to use the Momentum Human Rig as the
+source instead of SMPL (see [MHR as the source](#mhr-as-the-source)).
 
 Useful options (`python main.py --help` for the full list):
 
@@ -62,6 +64,7 @@ Useful options (`python main.py --help` for the full list):
 
 Sample data:
 * SMPL model: http://smpl.is.tue.mpg.de
+* MHR (Momentum Human Rig, Apache-2.0): https://github.com/facebookresearch/MHR
 * Dynamic FAUST dataset: https://dfaust.is.tue.mpg.de/
 
 ## How it works
@@ -138,8 +141,9 @@ To use a different template or target format, build a `SourceShape` /
 
 ## MHR as the source
 
-[MHR](https://github.com/facebookresearch/MHR) (Momentum Human Rig, Meta,
-Apache-2.0) can replace SMPL as the rigged template. Download the converted
+[MHR](https://github.com/facebookresearch/MHR) (Momentum Human Rig, by Meta, original code and assets under the
+[Apache License 2.0](https://github.com/facebookresearch/MHR/blob/main/LICENSE); see
+[Third-party models](#third-party-models) for the citation) can replace SMPL as the rigged template. Download the converted
 rig assets of an MHR release (pure NumPy, no PyTorch or PyMomentum needed):
 `mhr-assets-v1-common.zip` (0.2 MB, `rig.npz`) and `mhr-assets-v1-lod1.zip`
 (24 MB, `lod1.npz`) from the
@@ -242,6 +246,33 @@ needs TensorFlow.
 Please check the license terms (also of third parts software) before downloading and/or using the code, the models and the data.
 All code and results obtained from it not already covered by other licenses has to be intendend only for non-commercial scientific research purposes.
 Any other use, in particular any use for commercial purposes, is prohibited. This includes, without limitation, incorporation in a commercial product, use in a commercial service, or production of other artefacts for commercial purposes including, for example, 3D models, movies, or video games.
+
+### Third-party models
+
+Neither model is distributed with this code; each keeps its own license:
+
+* **SMPL**: Max Planck Institute for Intelligent Systems,
+  [smpl.is.tue.mpg.de](https://smpl.is.tue.mpg.de). Use it under the SMPL model license,
+  which you accept when you download it there.
+* **MHR (Momentum Human Rig)**: Meta Platforms, Inc.
+  * original code and assets: [facebookresearch/MHR](https://github.com/facebookresearch/MHR);
+  * license: [Apache License 2.0](https://github.com/facebookresearch/MHR/blob/main/LICENSE).
+
+  `skeleton_transfer/mhr.py` is our own code. It reads the MHR asset format
+  (`rig.npz`, `lod<N>.npz`) and does not include any MHR code or data. If you
+  use MHR, also cite:
+
+  ```
+  @misc{MHR:2025,
+    title={MHR: Momentum Human Rig},
+    author={Ferguson, Aaron and Osman, Ahmed A. A. and Bescos, Berta and others},
+    year={2025},
+    eprint={2511.15586},
+    archivePrefix={arXiv},
+    primaryClass={cs.GR},
+    url={https://arxiv.org/abs/2511.15586}
+  }
+  ```
 
 ## Acknowledgements
 
